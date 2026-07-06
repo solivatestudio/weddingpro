@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   supabase,
   seedInitialData,
@@ -8,33 +8,39 @@ import {
   getAllWishes,
   getAllOperators,
   defaultSettings,
-} from './supabase';
-import { Guest, WeddingSettings, Wish, Operator } from './types';
-import CoverScreen from './components/CoverScreen';
-import InvitationView from './components/InvitationView';
-import AdminDashboard from './components/AdminDashboard';
-import { KeyRound, Lock, UserCheck, ShieldAlert, RefreshCw } from 'lucide-react';
+} from "./supabase";
+import { Guest, WeddingSettings, Wish, Operator } from "./types";
+import CoverScreen from "./components/CoverScreen";
+import InvitationView from "./components/InvitationView";
+import AdminDashboard from "./components/AdminDashboard";
+import {
+  KeyRound,
+  Lock,
+  UserCheck,
+  ShieldAlert,
+  RefreshCw,
+} from "lucide-react";
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCover, setIsCover] = useState(true);
-  
+
   // App data states
   const [settings, setSettings] = useState<WeddingSettings>(defaultSettings);
   const [guest, setGuest] = useState<Guest | null>(null);
   const [allGuests, setAllGuests] = useState<Guest[]>([]);
   const [wishes, setWishes] = useState<Wish[]>([]);
-  
+
   // Admin Login States
   const [showLogin, setShowLogin] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [passcode, setPasscode] = useState('');
+  const [passcode, setPasscode] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
-  
+
   // Operator constraints
   const [isOperatorOnly, setIsOperatorOnly] = useState(false);
-  const [operatorName, setOperatorName] = useState('Administrator');
+  const [operatorName, setOperatorName] = useState("Administrator");
 
   // 1. Initial Seeding and Database Loading
   useEffect(() => {
@@ -57,25 +63,27 @@ export default function App() {
 
         // Handle URL parameters for personalized guest greeting (?g=id or ?to=Name)
         const urlParams = new URLSearchParams(window.location.search);
-        const guestIdParam = urlParams.get('g') || urlParams.get('code');
-        const toNameParam = urlParams.get('to');
+        const guestIdParam = urlParams.get("g") || urlParams.get("code");
+        const toNameParam = urlParams.get("to");
 
         if (guestIdParam) {
-          const matchedGuest = initialGuests.find(g => g.id.toLowerCase() === guestIdParam.toLowerCase());
+          const matchedGuest = initialGuests.find(
+            (g) => g.id.toLowerCase() === guestIdParam.toLowerCase(),
+          );
           if (matchedGuest) {
             setGuest(matchedGuest);
           }
         } else if (toNameParam) {
           // If a generic shareable name is passed, make a custom temporary guest for greeting
           setGuest({
-            id: 'temp-' + Math.random().toString(36).substring(2, 7),
+            id: "temp-" + Math.random().toString(36).substring(2, 7),
             name: decodeURIComponent(toNameParam),
-            role: 'Regular',
+            role: "Regular",
             allottedSeats: 2,
-            status: 'Pending',
+            status: "Pending",
             actualGuestsCount: 0,
-            wishes: '',
-            isCheckedIn: false
+            wishes: "",
+            isCheckedIn: false,
           });
         }
       } catch (err) {
@@ -84,7 +92,7 @@ export default function App() {
         setIsLoading(false);
       }
     }
-    
+
     initApp();
   }, []);
 
@@ -92,10 +100,10 @@ export default function App() {
   useEffect(() => {
     // Listen to guest table changes
     const guestsChannel = supabase
-      .channel('realtime-guests')
+      .channel("realtime-guests")
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'guests' },
+        "postgres_changes",
+        { event: "*", schema: "public", table: "guests" },
         () => {
           // Re-fetch full list on any change
           getAllGuests().then((list) => {
@@ -106,31 +114,31 @@ export default function App() {
               if (updated) setGuest(updated);
             }
           });
-        }
+        },
       )
       .subscribe();
 
     // Listen to wishes table changes
     const wishesChannel = supabase
-      .channel('realtime-wishes')
+      .channel("realtime-wishes")
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'wishes' },
+        "postgres_changes",
+        { event: "*", schema: "public", table: "wishes" },
         () => {
           getAllWishes().then(setWishes);
-        }
+        },
       )
       .subscribe();
 
     // Listen to settings table changes
     const settingsChannel = supabase
-      .channel('realtime-settings')
+      .channel("realtime-settings")
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'settings' },
+        "postgres_changes",
+        { event: "*", schema: "public", table: "settings" },
         () => {
           getWeddingSettings().then(setSettings);
-        }
+        },
       )
       .subscribe();
 
@@ -166,15 +174,17 @@ export default function App() {
         setIsLoggedIn(true);
         setIsAdminMode(true);
         setIsOperatorOnly(false);
-        setOperatorName('Administrator Main');
+        setOperatorName("Administrator Main");
         setShowLogin(false);
-        setPasscode('');
+        setPasscode("");
         return;
       }
 
       // Check 2: Operator PIN
       const operatorsList = await getAllOperators();
-      const matchedOperator = operatorsList.find(op => op.pin === enteredCode);
+      const matchedOperator = operatorsList.find(
+        (op) => op.pin === enteredCode,
+      );
 
       if (matchedOperator) {
         setIsLoggedIn(true);
@@ -182,11 +192,13 @@ export default function App() {
         setIsOperatorOnly(true);
         setOperatorName(matchedOperator.name);
         setShowLogin(false);
-        setPasscode('');
+        setPasscode("");
         return;
       }
 
-      setLoginError("Passcode Admin atau PIN Operator salah. Silakan coba lagi.");
+      setLoginError(
+        "Passcode Admin atau PIN Operator salah. Silakan coba lagi.",
+      );
     } catch (err) {
       console.error(err);
       setLoginError("Terjadi kesalahan sistem saat verifikasi.");
@@ -197,25 +209,28 @@ export default function App() {
     setIsLoggedIn(false);
     setIsAdminMode(false);
     setIsOperatorOnly(false);
-    setOperatorName('Administrator');
+    setOperatorName("Administrator");
   };
 
   // Cover opening handler
-  const handleOpenInvitation = (guestNameInput: string, guestIdFound: string) => {
+  const handleOpenInvitation = (
+    guestNameInput: string,
+    guestIdFound: string,
+  ) => {
     if (guestIdFound) {
-      const matched = allGuests.find(g => g.id === guestIdFound);
+      const matched = allGuests.find((g) => g.id === guestIdFound);
       if (matched) setGuest(matched);
     } else if (!guest) {
       // Public mode guest creation
       setGuest({
-        id: '',
+        id: "",
         name: guestNameInput,
-        role: 'Regular',
+        role: "Regular",
         allottedSeats: 5,
-        status: 'Pending',
+        status: "Pending",
         actualGuestsCount: 0,
-        wishes: '',
-        isCheckedIn: false
+        wishes: "",
+        isCheckedIn: false,
       });
     }
     setIsCover(false);
@@ -228,13 +243,17 @@ export default function App() {
         {/* Mesh Gradient Background Elements */}
         <div className="absolute top-[-10%] right-[-10%] w-[400px] h-[400px] bg-rose-200 rounded-full blur-[100px] opacity-40 pointer-events-none"></div>
         <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-blue-100 rounded-full blur-[100px] opacity-40 pointer-events-none"></div>
-        
+
         <div className="relative w-16 h-16 flex items-center justify-center z-10">
           <div className="absolute inset-0 border-2 border-rose-300/30 rounded-full"></div>
           <div className="absolute inset-0 border-2 border-t-rose-500 rounded-full animate-spin"></div>
-          <span className="font-serif text-sm font-semibold text-rose-600">💍</span>
+          <span className="font-serif text-sm font-semibold text-rose-600">
+            💍
+          </span>
         </div>
-        <p className="text-xs uppercase tracking-[0.2em] text-rose-800 font-semibold animate-pulse z-10">Memuat Undangan Digital...</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-rose-800 font-semibold animate-pulse z-10">
+          Memuat Undangan Digital...
+        </p>
       </div>
     );
   }
@@ -258,7 +277,7 @@ export default function App() {
       {/* Mesh Gradient Background Elements */}
       <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-rose-200 rounded-full blur-[100px] opacity-40 pointer-events-none"></div>
       <div className="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-blue-100 rounded-full blur-[120px] opacity-50 pointer-events-none"></div>
-      
+
       {/* Cover / Welcome view */}
       {isCover ? (
         <CoverScreen
@@ -266,6 +285,7 @@ export default function App() {
           guest={guest}
           onOpenInvitation={handleOpenInvitation}
           allGuests={allGuests}
+          onNavigateToAdmin={() => setShowLogin(true)}
         />
       ) : (
         /* Actual Invitation scrollable page */
@@ -293,7 +313,7 @@ export default function App() {
                 onClick={() => {
                   setShowLogin(false);
                   setLoginError(null);
-                  setPasscode('');
+                  setPasscode("");
                 }}
                 className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 font-bold text-sm"
               >
@@ -304,11 +324,19 @@ export default function App() {
                 <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-700 flex items-center justify-center mx-auto">
                   <KeyRound className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-serif font-bold text-rose-950">Akses Panitia Pernikahan</h3>
-                <p className="text-[11px] text-rose-900/60">Masukkan Passcode Admin utama atau PIN Operator among tamu Anda.</p>
+                <h3 className="text-lg font-serif font-bold text-rose-950">
+                  Akses Panitia Pernikahan
+                </h3>
+                <p className="text-[11px] text-rose-900/60">
+                  Masukkan Passcode Admin utama atau PIN Operator among tamu
+                  Anda.
+                </p>
               </div>
 
-              <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
+              <form
+                onSubmit={handleLoginSubmit}
+                className="space-y-4 text-left"
+              >
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-rose-800 uppercase tracking-widest flex items-center gap-1.5">
                     <Lock className="w-3 h-3 text-rose-700" />
@@ -337,7 +365,7 @@ export default function App() {
                     onClick={() => {
                       setShowLogin(false);
                       setLoginError(null);
-                      setPasscode('');
+                      setPasscode("");
                     }}
                     className="flex-1 py-3 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
                   >
@@ -355,14 +383,27 @@ export default function App() {
 
               <div className="pt-2 border-t border-gray-50 text-[10px] text-gray-400 leading-relaxed text-left space-y-1">
                 <p className="font-semibold text-gray-600">💡 Demo Hints:</p>
-                <p>• Passcode Admin: <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">admin123</code></p>
-                <p>• PIN Operator: <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">1234</code> atau <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">5678</code></p>
+                <p>
+                  • Passcode Admin:{" "}
+                  <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">
+                    admin123
+                  </code>
+                </p>
+                <p>
+                  • PIN Operator:{" "}
+                  <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">
+                    1234
+                  </code>{" "}
+                  atau{" "}
+                  <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">
+                    5678
+                  </code>
+                </p>
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-
     </div>
   );
 }
