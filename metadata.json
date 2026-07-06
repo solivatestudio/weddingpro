@@ -1,0 +1,10 @@
+{
+  "name": "Undangan Pernikahan Digital & QR Check-in",
+  "description": "Undangan pernikahan digital modern dengan sistem RSVP, whitelist tamu, QR Code unik, dan dashboard check-in panitia real-time.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
