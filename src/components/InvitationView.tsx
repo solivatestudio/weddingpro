@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { 
   Volume2, VolumeX, Calendar, MapPin, Gift, Clock, 
-  ChevronDown, Copy, Check, ExternalLink, Heart, Landmark, Wallet, Package
+  ChevronDown, Copy, Check, ExternalLink, Heart, Landmark, Wallet, Package, Undo2
 } from 'lucide-react';
 import { Guest, WeddingSettings, Wish } from '../types';
 import RSVPForm from './RSVPForm';
@@ -14,6 +14,7 @@ interface InvitationViewProps {
   wishes: Wish[];
   onRsvped: (updatedGuest: Guest) => void;
   onNavigateToAdmin: () => void;
+  onBackToCover: () => void;
 }
 
 export default function InvitationView({ 
@@ -21,7 +22,8 @@ export default function InvitationView({
   guest, 
   wishes, 
   onRsvped, 
-  onNavigateToAdmin 
+  onNavigateToAdmin,
+  onBackToCover
 }: InvitationViewProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -96,6 +98,16 @@ export default function InvitationView({
   return (
     <div className="text-stone-900 min-h-screen relative font-sans overflow-x-hidden bg-transparent">
       
+      {/* Floating Back to Cover Button */}
+      <button
+        onClick={onBackToCover}
+        className="fixed bottom-24 right-6 z-50 p-4 rounded-full bg-[#fbfaf6]/85 backdrop-blur-md text-[#8c6f3f] shadow-xl hover:shadow-2xl hover:scale-105 border border-stone-900/10 flex items-center justify-center transition-all duration-300 cursor-pointer"
+        title="Kembali ke cover"
+        aria-label="Kembali ke cover"
+      >
+        <Undo2 className="w-5 h-5" />
+      </button>
+
       {/* Floating Audio Toggle */}
       <button
         onClick={toggleMusic}

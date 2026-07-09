@@ -21,9 +21,84 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+const INVITATION_COOKIE_NAME = "webnikah_invitation_session";
+const DASHBOARD_COOKIE_NAME = "webnikah_dashboard_session";
+const INVITATION_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+const DASHBOARD_COOKIE_MAX_AGE = 60 * 60 * 12;
+
+type SavedInvitationSession = {
+  isOpen: boolean;
+  guestId?: string;
+  guestName?: string;
+};
+
+type SavedDashboardSession = {
+  isLoggedIn: boolean;
+  isOperatorOnly: boolean;
+  operatorName: string;
+};
+
+const getCookie = (name: string) => {
+  const cookie = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`));
+
+  return cookie ? decodeURIComponent(cookie.split("=").slice(1).join("=")) : null;
+};
+
+const setCookie = (name: string, value: string, maxAge: number) => {
+  document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax`;
+};
+
+const deleteCookie = (name: string) => {
+  document.cookie = `${name}=; max-age=0; path=/; SameSite=Lax`;
+};
+
+const readSavedInvitationSession = (): SavedInvitationSession | null => {
+  const rawSession = getCookie(INVITATION_COOKIE_NAME);
+  if (!rawSession) return null;
+
+  try {
+    const parsed = JSON.parse(rawSession) as SavedInvitationSession;
+    return parsed.isOpen ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const saveInvitationSession = (session: SavedInvitationSession) => {
+  setCookie(
+    INVITATION_COOKIE_NAME,
+    JSON.stringify(session),
+    INVITATION_COOKIE_MAX_AGE,
+  );
+};
+
+const readSavedDashboardSession = (): SavedDashboardSession | null => {
+  const rawSession = getCookie(DASHBOARD_COOKIE_NAME);
+  if (!rawSession) return null;
+
+  try {
+    const parsed = JSON.parse(rawSession) as SavedDashboardSession;
+    return parsed.isLoggedIn ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const saveDashboardSession = (session: SavedDashboardSession) => {
+  setCookie(
+    DASHBOARD_COOKIE_NAME,
+    JSON.stringify(session),
+    DASHBOARD_COOKIE_MAX_AGE,
+  );
+};
+
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCover, setIsCover] = useState(true);
+  const [routePath, setRoutePath] = useState(window.location.pathname);
+  const isDashboardRoute = routePath === "/dashboard";
 
   // App data states
   const [settings, setSettings] = useState<WeddingSettings>(defaultSettings);
@@ -41,6 +116,13 @@ export default function App() {
   // Operator constraints
   const [isOperatorOnly, setIsOperatorOnly] = useState(false);
   const [operatorName, setOperatorName] = useState("Administrator");
+
+  useEffect(() => {
+    const handlePopState = () => setRoutePath(window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   // 1. Initial Seeding and Database Loading
   useEffect(() => {
@@ -60,6 +142,9 @@ export default function App() {
         // Fetch initial guests
         const initialGuests = await getAllGuests();
         setAllGuests(initialGuests);
+
+        const savedSession = readSavedInvitationSession();
+        const savedDashboardSession = readSavedDashboardSession();
 
         // Handle URL parameters for personalized guest greeting (?g=id or ?to=Name)
         const urlParams = new URLSearchParams(window.location.search);
@@ -85,6 +170,41 @@ export default function App() {
             wishes: "",
             isCheckedIn: false,
           });
+        } else if (savedSession) {
+          if (savedSession.guestId) {
+            const matchedSavedGuest = initialGuests.find(
+              (g) => g.id === savedSession.guestId,
+            );
+            if (matchedSavedGuest) {
+              setGuest(matchedSavedGuest);
+            }
+          } else if (savedSession.guestName) {
+            setGuest({
+              id: "",
+              name: savedSession.guestName,
+              role: "Regular",
+              allottedSeats: 5,
+              status: "Pending",
+              actualGuestsCount: 0,
+              wishes: "",
+              isCheckedIn: false,
+            });
+          }
+        }
+
+        if (savedSession?.isOpen) {
+          setIsCover(false);
+        }
+
+        if (window.location.pathname === "/dashboard") {
+          if (savedDashboardSession) {
+            setIsLoggedIn(true);
+            setIsAdminMode(true);
+            setIsOperatorOnly(savedDashboardSession.isOperatorOnly);
+            setOperatorName(savedDashboardSession.operatorName);
+          } else {
+            setShowLogin(true);
+          }
         }
       } catch (err) {
         console.error("Gagal memuat data awal:", err);
@@ -95,6 +215,24 @@ export default function App() {
 
     initApp();
   }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (isDashboardRoute) {
+      const savedDashboardSession = readSavedDashboardSession();
+      if (!isLoggedIn && savedDashboardSession) {
+        setIsLoggedIn(true);
+        setIsAdminMode(true);
+        setIsOperatorOnly(savedDashboardSession.isOperatorOnly);
+        setOperatorName(savedDashboardSession.operatorName);
+      } else if (!isLoggedIn) {
+        setShowLogin(true);
+      }
+    } else {
+      setShowLogin(false);
+    }
+  }, [isDashboardRoute, isLoading, isLoggedIn]);
 
   // 2. Real-time Listeners via Supabase Channels
   useEffect(() => {
@@ -175,6 +313,11 @@ export default function App() {
         setIsAdminMode(true);
         setIsOperatorOnly(false);
         setOperatorName("Administrator Main");
+        saveDashboardSession({
+          isLoggedIn: true,
+          isOperatorOnly: false,
+          operatorName: "Administrator Main",
+        });
         setShowLogin(false);
         setPasscode("");
         return;
@@ -191,6 +334,11 @@ export default function App() {
         setIsAdminMode(true);
         setIsOperatorOnly(true);
         setOperatorName(matchedOperator.name);
+        saveDashboardSession({
+          isLoggedIn: true,
+          isOperatorOnly: true,
+          operatorName: matchedOperator.name,
+        });
         setShowLogin(false);
         setPasscode("");
         return;
@@ -210,6 +358,17 @@ export default function App() {
     setIsAdminMode(false);
     setIsOperatorOnly(false);
     setOperatorName("Administrator");
+    deleteCookie(DASHBOARD_COOKIE_NAME);
+    window.history.pushState({}, "", "/");
+    setRoutePath("/");
+  };
+
+  const navigateToDashboard = () => {
+    if (window.location.pathname !== "/dashboard") {
+      window.history.pushState({}, "", "/dashboard");
+      setRoutePath("/dashboard");
+    }
+    setShowLogin(true);
   };
 
   // Cover opening handler
@@ -217,12 +376,17 @@ export default function App() {
     guestNameInput: string,
     guestIdFound: string,
   ) => {
+    let guestToSave: Guest | null = guest;
+
     if (guestIdFound) {
       const matched = allGuests.find((g) => g.id === guestIdFound);
-      if (matched) setGuest(matched);
+      if (matched) {
+        guestToSave = matched;
+        setGuest(matched);
+      }
     } else if (!guest) {
       // Public mode guest creation
-      setGuest({
+      guestToSave = {
         id: "",
         name: guestNameInput,
         role: "Regular",
@@ -231,9 +395,22 @@ export default function App() {
         actualGuestsCount: 0,
         wishes: "",
         isCheckedIn: false,
-      });
+      };
+      setGuest(guestToSave);
     }
+    saveInvitationSession({
+      isOpen: true,
+      guestId: guestToSave?.id || undefined,
+      guestName: guestToSave?.name || guestNameInput || undefined,
+    });
     setIsCover(false);
+  };
+
+  const handleBackToCover = () => {
+    deleteCookie(INVITATION_COOKIE_NAME);
+    setGuest(null);
+    setIsCover(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Loading Screen
@@ -253,7 +430,7 @@ export default function App() {
   }
 
   // Admin Dashboard Mode
-  if (isLoggedIn && isAdminMode) {
+  if (isDashboardRoute && isLoggedIn && isAdminMode) {
     return (
       <AdminDashboard
         settings={settings}
@@ -275,7 +452,7 @@ export default function App() {
           guest={guest}
           onOpenInvitation={handleOpenInvitation}
           allGuests={allGuests}
-          onNavigateToAdmin={() => setShowLogin(true)}
+          onNavigateToAdmin={navigateToDashboard}
         />
       ) : (
         /* Actual Invitation scrollable page */
@@ -284,7 +461,8 @@ export default function App() {
           guest={guest}
           wishes={wishes}
           onRsvped={(updatedGuest) => setGuest(updatedGuest)}
-          onNavigateToAdmin={() => setShowLogin(true)}
+          onNavigateToAdmin={navigateToDashboard}
+          onBackToCover={handleBackToCover}
         />
       )}
 
@@ -304,6 +482,10 @@ export default function App() {
                   setShowLogin(false);
                   setLoginError(null);
                   setPasscode("");
+                  if (isDashboardRoute && !isLoggedIn) {
+                    window.history.pushState({}, "", "/");
+                    setRoutePath("/");
+                  }
                 }}
                 className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 font-bold text-sm"
               >
@@ -356,6 +538,10 @@ export default function App() {
                       setShowLogin(false);
                       setLoginError(null);
                       setPasscode("");
+                      if (isDashboardRoute && !isLoggedIn) {
+                        window.history.pushState({}, "", "/");
+                        setRoutePath("/");
+                      }
                     }}
                     className="flex-1 py-3 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
                   >
