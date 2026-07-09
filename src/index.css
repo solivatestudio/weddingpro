@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -7,46 +7,117 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Custom class for beautiful line-clamping or text layout if needed */
+:root {
+  color-scheme: light;
+  --ink: #1f2422;
+  --muted: #74706a;
+  --paper: #f7f3ec;
+  --paper-soft: #fbfaf6;
+  --line: rgba(31, 36, 34, 0.12);
+  --gold: #aa8a55;
+  --rose: #9d6c67;
+  --sage: #7c8a78;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "liga" 1, "kern" 1;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  letter-spacing: 0;
+}
+
+::selection {
+  background: rgba(170, 138, 85, 0.22);
+  color: var(--ink);
+}
+
 .text-gold {
-  color: #C5A880;
+  color: var(--gold);
 }
+
 .bg-gold {
-  background-color: #C5A880;
+  background-color: var(--gold);
 }
 
-/* Frosted Glass Theme Utility Classes */
 .frosted-bg {
-  background: radial-gradient(circle at top right, #fdfcfb 0%, #e2d1c3 100%);
+  background:
+    linear-gradient(90deg, rgba(31, 36, 34, 0.035) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(31, 36, 34, 0.035) 1px, transparent 1px),
+    linear-gradient(135deg, #fbfaf6 0%, #f4efe6 42%, #ece4d7 100%);
+  background-size: 72px 72px, 72px 72px, auto;
 }
 
-.glass-card {
-  background-color: rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05);
+.glass-card,
+.glass-card-dense,
+.glass-accent-card {
+  background: rgba(251, 250, 246, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(31, 36, 34, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 24px 70px rgba(31, 36, 34, 0.08);
 }
 
 .glass-card-dense {
-  background-color: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(32px);
-  -webkit-backdrop-filter: blur(32px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 252, 0.94);
 }
 
 .glass-accent-card {
-  background-color: rgba(159, 18, 57, 0.08); /* bg-rose-900/10 */
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(170, 138, 85, 0.08);
 }
 
 .glass-nav {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  background-color: rgba(255, 255, 255, 0.3);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+  background-color: rgba(251, 250, 246, 0.82);
+  border-bottom: 1px solid var(--line);
 }
 
+.editorial-kicker {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.editorial-rule {
+  width: 48px;
+  height: 1px;
+  background: rgba(170, 138, 85, 0.55);
+}
+
+.luxury-button {
+  background: #202522;
+  color: #fffaf1;
+  border: 1px solid #202522;
+  border-radius: 4px;
+  box-shadow: 0 16px 32px rgba(31, 36, 34, 0.16);
+}
+
+.luxury-button:hover {
+  background: #111412;
+}
+
+.luxury-button-secondary {
+  background: rgba(251, 250, 246, 0.7);
+  color: var(--ink);
+  border: 1px solid rgba(31, 36, 34, 0.18);
+  border-radius: 4px;
+}
+
+.editorial-photo {
+  filter: saturate(0.9) contrast(1.04) sepia(0.08);
+}

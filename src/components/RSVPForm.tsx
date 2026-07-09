@@ -99,7 +99,7 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
     : '';
 
   return (
-    <div className="w-full max-w-xl mx-auto glass-card rounded-[32px] p-6 md:p-8 shadow-2xl border border-white/50 text-slate-800 relative overflow-hidden">
+    <div className="w-full max-w-xl mx-auto glass-card p-6 md:p-8 text-stone-800 relative overflow-hidden">
       <AnimatePresence mode="wait">
         {!submittedGuest ? (
           // RSVP FORM SCREEN
@@ -112,54 +112,54 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
             className="space-y-6 text-left"
           >
             <div className="text-center mb-6">
-              <h3 className="text-2xl font-serif text-slate-900 mb-2 font-medium">Konfirmasi Kehadiran</h3>
-              <p className="text-xs text-slate-500">Bantu kami mempersiapkan kenyamanan momen sakral ini</p>
+              <h3 className="text-2xl font-serif text-stone-950 mb-2 font-medium">Konfirmasi Kehadiran</h3>
+              <p className="text-xs text-stone-500">Bantu kami mempersiapkan kenyamanan momen sakral ini</p>
             </div>
 
             {/* Guest Name input (only shown when no guest object exists at all) */}
             {!guest && (
               <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Lengkap</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-stone-500">Nama Lengkap</label>
                 <input
                   type="text"
                   required
                   placeholder="Ketik nama lengkap Anda..."
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="w-full border border-white/60 rounded-xl bg-white/30 px-4 py-3 text-sm outline-none text-slate-800 focus:bg-white/50 focus:border-rose-400 transition-all placeholder:text-slate-400"
+                  className="w-full border border-stone-200 rounded bg-white/55 px-4 py-3 text-sm outline-none text-stone-800 focus:bg-white focus:border-[#aa8a55] transition-all placeholder:text-stone-400"
                 />
               </div>
             )}
 
             {guest && guest.id && (
-              <div className="bg-rose-500/10 border border-rose-200/40 rounded-xl p-4 flex items-start gap-3">
-                <Info className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
-                <div className="text-xs text-rose-900/80 leading-relaxed">
-                  Halo <strong className="text-slate-900 font-bold">{guest.name}</strong>, nama Anda telah terdaftar di daftar tamu undangan khusus kami. Anda berhak mengonfirmasi kehadiran hingga <strong className="text-slate-900 font-bold">{guest.allottedSeats} Pax/Orang</strong>.
+              <div className="bg-[#aa8a55]/10 border border-[#aa8a55]/20 rounded p-4 flex items-start gap-3">
+                <Info className="w-5 h-5 text-[#8c6f3f] shrink-0 mt-0.5" />
+                <div className="text-xs text-stone-700 leading-relaxed">
+                  Halo <strong className="text-stone-950 font-bold">{guest.name}</strong>, nama Anda telah terdaftar di daftar tamu undangan khusus kami. Anda berhak mengonfirmasi kehadiran hingga <strong className="text-stone-950 font-bold">{guest.allottedSeats} Pax/Orang</strong>.
                 </div>
               </div>
             )}
 
             {guest && !guest.id && (
-              <div className="bg-rose-500/10 border border-rose-200/40 rounded-xl p-4 flex items-start gap-3">
-                <Info className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
-                <div className="text-xs text-rose-900/80 leading-relaxed">
-                  Selamat datang, <strong className="text-slate-900 font-bold">{guest.name}</strong>! Silakan isi konfirmasi kehadiran Anda di bawah ini.
+              <div className="bg-[#aa8a55]/10 border border-[#aa8a55]/20 rounded p-4 flex items-start gap-3">
+                <Info className="w-5 h-5 text-[#8c6f3f] shrink-0 mt-0.5" />
+                <div className="text-xs text-stone-700 leading-relaxed">
+                  Selamat datang, <strong className="text-stone-950 font-bold">{guest.name}</strong>! Silakan isi konfirmasi kehadiran Anda di bawah ini.
                 </div>
               </div>
             )}
 
             {/* Status Selector */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfirmasi Kehadiran</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-stone-500">Konfirmasi Kehadiran</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setStatus('Attending')}
                   className={`py-3.5 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     status === 'Attending'
-                      ? 'bg-rose-500 text-white border-rose-500 shadow-md shadow-rose-500/20'
-                      : 'bg-white/40 border-white/60 text-slate-700 hover:border-rose-400 backdrop-blur-sm'
+                      ? 'bg-[#8c6f3f] text-white border-[#8c6f3f] shadow-md shadow-stone-950/10'
+                      : 'bg-white/45 border-stone-200 text-stone-700 hover:border-[#aa8a55] backdrop-blur-sm'
                   }`}
                 >
                   <Check className="w-4 h-4" />
@@ -170,8 +170,8 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
                   onClick={() => setStatus('Declined')}
                   className={`py-3.5 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     status === 'Declined'
-                      ? 'bg-slate-800 text-white border-slate-800 shadow-md shadow-slate-900/20'
-                      : 'bg-white/40 border-white/60 text-slate-700 hover:border-rose-400 backdrop-blur-sm'
+                      ? 'bg-stone-800 text-white border-stone-800 shadow-md shadow-stone-900/20'
+                      : 'bg-white/45 border-stone-200 text-stone-700 hover:border-[#aa8a55] backdrop-blur-sm'
                   }`}
                 >
                   <X className="w-4 h-4" />
@@ -187,11 +187,11 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
                 animate={{ opacity: 1, height: 'auto' }}
                 className="space-y-2 overflow-hidden"
               >
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Jumlah Tamu yang Hadir</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-stone-500">Jumlah Tamu yang Hadir</label>
                 <select
                   value={guestCount}
                   onChange={(e) => setGuestCount(Number(e.target.value))}
-                  className="w-full border border-white/60 rounded-xl bg-white/30 px-4 py-3.5 text-sm outline-none text-slate-800 focus:bg-white/50 focus:border-rose-400 transition-all"
+                  className="w-full border border-stone-200 rounded bg-white/55 px-4 py-3.5 text-sm outline-none text-stone-800 focus:bg-white focus:border-[#aa8a55] transition-all"
                 >
                   {Array.from({ length: guest ? guest.allottedSeats : 5 }).map((_, i) => (
                     <option key={i + 1} value={i + 1}>
@@ -199,7 +199,7 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-stone-400">
                   *Batas maksimal kapasitas RSVP Anda adalah {guest ? guest.allottedSeats : 5} orang.
                 </p>
               </motion.div>
@@ -207,13 +207,13 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
 
             {/* Wishes Textarea */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Pesan &amp; Ucapan Doa Restu</label>
+              <label className="text-xs font-semibold uppercase tracking-wider text-stone-500">Pesan &amp; Ucapan Doa Restu</label>
               <textarea
                 placeholder="Tulis ucapan selamat dan doa restu Anda untuk kedua mempelai di sini..."
                 value={wishesText}
                 onChange={(e) => setWishesText(e.target.value)}
                 rows={4}
-                className="w-full border border-white/60 rounded-xl bg-white/30 px-4 py-3.5 text-sm outline-none text-slate-800 focus:bg-white/50 focus:border-rose-400 transition-all resize-none placeholder:text-slate-400"
+                className="w-full border border-stone-200 rounded bg-white/55 px-4 py-3.5 text-sm outline-none text-stone-800 focus:bg-white focus:border-[#aa8a55] transition-all resize-none placeholder:text-stone-400"
               />
             </div>
 
@@ -221,7 +221,7 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-4 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all duration-300 shadow-md shadow-slate-950/15 disabled:opacity-50 cursor-pointer"
+              className="w-full py-4 px-6 luxury-button font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

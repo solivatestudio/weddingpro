@@ -240,18 +240,12 @@ export default function App() {
   if (isLoading) {
     return (
       <div className="min-h-screen frosted-bg flex flex-col items-center justify-center text-slate-800 space-y-4 relative overflow-hidden">
-        {/* Mesh Gradient Background Elements */}
-        <div className="absolute top-[-10%] right-[-10%] w-[400px] h-[400px] bg-rose-200 rounded-full blur-[100px] opacity-40 pointer-events-none"></div>
-        <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-blue-100 rounded-full blur-[100px] opacity-40 pointer-events-none"></div>
-
         <div className="relative w-16 h-16 flex items-center justify-center z-10">
-          <div className="absolute inset-0 border-2 border-rose-300/30 rounded-full"></div>
-          <div className="absolute inset-0 border-2 border-t-rose-500 rounded-full animate-spin"></div>
-          <span className="font-serif text-sm font-semibold text-rose-600">
-            💍
-          </span>
+          <div className="absolute inset-0 border border-stone-300 rounded-full"></div>
+          <div className="absolute inset-0 border border-t-[#aa8a55] rounded-full animate-spin"></div>
+          <span className="font-serif text-sm font-semibold text-[#aa8a55]">W</span>
         </div>
-        <p className="text-xs uppercase tracking-[0.2em] text-rose-800 font-semibold animate-pulse z-10">
+        <p className="editorial-kicker animate-pulse z-10">
           Memuat Undangan Digital...
         </p>
       </div>
@@ -274,10 +268,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen frosted-bg relative overflow-hidden text-slate-800">
-      {/* Mesh Gradient Background Elements */}
-      <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-rose-200 rounded-full blur-[100px] opacity-40 pointer-events-none"></div>
-      <div className="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-blue-100 rounded-full blur-[120px] opacity-50 pointer-events-none"></div>
-
       {/* Cover / Welcome view */}
       {isCover ? (
         <CoverScreen

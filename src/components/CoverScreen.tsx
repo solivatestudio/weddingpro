@@ -92,9 +92,10 @@ export default function CoverScreen({
   };
 
   return (
-    <div className="relative h-dvh overflow-hidden flex flex-col items-center justify-center gap-6 px-6 py-6 text-slate-800 select-none">
-      {/* Background Decor */}
-      <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')] pointer-events-none"></div>
+    <div className="relative min-h-dvh overflow-hidden flex flex-col items-center justify-center gap-6 px-5 py-6 text-stone-900 select-none">
+      <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1529634806980-85c3dd6d34ac?auto=format&fit=crop&q=85&w=1800')] bg-cover bg-center editorial-photo"></div>
+      <div className="absolute inset-0 bg-gradient-to-b from-[#fbfaf6]/72 via-[#f7f3ec]/84 to-[#efe7da]/94"></div>
+      <div className="absolute inset-x-5 top-5 bottom-5 border-stone-900/10 pointer-events-none"></div>
 
       {/* Top Wedding Header */}
       <motion.div
@@ -103,7 +104,7 @@ export default function CoverScreen({
         transition={{ duration: 1 }}
         className="text-center z-10 shrink-0"
       >
-        <span className="text-xs uppercase tracking-[0.3em] text-rose-800 font-bold">
+        <span className="editorial-kicker">
           The Wedding Invitation
         </span>
       </motion.div>
@@ -113,26 +114,26 @@ export default function CoverScreen({
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 1.2, ease: "easeOut" }}
-        className="glass-card rounded-[32px] p-7 md:p-10 flex flex-col justify-center items-center text-center relative overflow-hidden shadow-2xl border border-white/50 w-full max-w-md z-10 shrink-0"
+        className="glass-card p-7 md:p-10 flex flex-col justify-center items-center text-center relative overflow-hidden w-full max-w-md z-10 shrink-0"
       >
         {/* Monogram */}
-        <div className="w-14 h-14 bg-rose-400 rounded-full flex items-center justify-center text-white font-serif text-lg mb-5 shadow-md shadow-rose-500/10 font-medium">
+        <div className="w-14 h-14 border border-[#aa8a55]/40 bg-[#fbfaf6]/80 rounded-full flex items-center justify-center text-[#8c6f3f] font-serif text-lg mb-5 font-medium">
           {settings.groomShort[0]}
           {settings.brideShort[0]}
         </div>
 
-        <p className="text-rose-800 font-serif italic text-lg mb-2">
+        <p className="text-[#8c6f3f] font-serif italic text-lg mb-2">
           The Wedding of
         </p>
-        <h1 className="text-4xl md:text-5xl font-serif text-slate-900 mb-3 font-medium">
+        <h1 className="text-4xl md:text-5xl font-serif text-stone-950 mb-3 font-medium">
           {settings.groomShort}{" "}
-          <span className="text-rose-400 font-normal">&amp;</span>{" "}
+          <span className="text-[#aa8a55] font-normal">&amp;</span>{" "}
           {settings.brideShort}
         </h1>
 
-        <div className="w-12 h-[1px] bg-rose-300/60 my-4"></div>
+        <div className="editorial-rule my-4"></div>
 
-        <p className="tracking-[0.2em] uppercase text-[10px] font-bold text-slate-500 mb-6">
+        <p className="tracking-[0.18em] uppercase text-[10px] font-bold text-stone-500 mb-6">
           {new Date(settings.date).toLocaleDateString("id-ID", {
             weekday: "long",
             year: "numeric",
@@ -142,8 +143,8 @@ export default function CoverScreen({
         </p>
 
         {/* Invitation Box */}
-        <div className="w-full bg-white/40 backdrop-blur-md border border-white/50 rounded-[20px] p-5 md:p-6 shadow-lg max-w-sm">
-          <p className="text-[10px] text-rose-800/70 uppercase tracking-widest font-bold mb-4">
+        <div className="w-full bg-white/55 backdrop-blur-md border border-stone-900/10 rounded p-5 md:p-6 shadow-sm max-w-sm">
+          <p className="text-[10px] text-[#8c6f3f] uppercase tracking-widest font-bold mb-4">
             Undangan Spesial Untuk
           </p>
 
@@ -153,14 +154,14 @@ export default function CoverScreen({
               <div
                 className={`flex items-center border rounded-xl bg-white/30 backdrop-blur-sm transition-all ${
                   showError
-                    ? "border-rose-400 ring-1 ring-rose-400"
-                    : "border-white/60 focus-within:border-rose-400 focus-within:ring-1 focus-within:ring-rose-400"
+                    ? "border-[#9d6c67] ring-1 ring-[#9d6c67]"
+                    : "border-stone-200 focus-within:border-[#aa8a55] focus-within:ring-1 focus-within:ring-[#aa8a55]"
                 }`}
               >
                 {selectedGuest ? (
                   <ShieldCheck className="w-4 h-4 text-emerald-600 ml-3 shrink-0" />
                 ) : (
-                  <Search className="w-4 h-4 text-rose-700/60 ml-3 shrink-0" />
+                  <Search className="w-4 h-4 text-[#8c6f3f]/70 ml-3 shrink-0" />
                 )}
                 <input
                   type="text"
@@ -172,7 +173,7 @@ export default function CoverScreen({
                     setShowError(false);
                   }}
                   onKeyDown={(e) => e.key === "Enter" && handleOpen()}
-                  className="w-full bg-transparent px-3 py-3 text-sm outline-none text-slate-800 placeholder:text-rose-900/40"
+                  className="w-full bg-transparent px-3 py-3 text-sm outline-none text-stone-800 placeholder:text-stone-400"
                 />
                 {selectedGuest && (
                   <span className="mr-3 text-[9px] uppercase tracking-wider text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded font-bold shrink-0">
@@ -264,7 +265,7 @@ export default function CoverScreen({
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleOpen()}
-                className="w-full text-center border border-white/60 rounded-xl bg-white/30 px-4 py-3 text-base outline-none text-slate-800 focus:bg-white/50 focus:border-rose-400 transition-all placeholder:text-slate-400 font-serif"
+                className="w-full text-center border border-stone-200 rounded bg-white/55 px-4 py-3 text-base outline-none text-stone-800 focus:bg-white focus:border-[#aa8a55] transition-all placeholder:text-stone-400 font-serif"
               />
             </div>
           )}
@@ -278,15 +279,15 @@ export default function CoverScreen({
               !selectedGuest &&
               nameInput.trim().length === 0
             }
-            className="w-full py-3.5 px-6 rounded-xl bg-slate-900 text-white hover:bg-slate-800 font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all duration-300 shadow-md shadow-slate-950/15 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full py-3.5 px-6 luxury-button font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Mail className="w-4 h-4 text-rose-300" />
+            <Mail className="w-4 h-4 text-[#d8c59b]" />
             <span>Buka Undangan</span>
           </button>
 
           {/* Private mode hint */}
           {settings.mode === "private" && !guest && (
-            <p className="mt-3 text-[10px] text-rose-900/40 text-center">
+            <p className="mt-3 text-[10px] text-stone-500 text-center">
               Undangan ini hanya untuk tamu yang terdaftar
             </p>
           )}
@@ -299,7 +300,7 @@ export default function CoverScreen({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6, duration: 1 }}
-          className="text-center text-[10px] text-slate-500 tracking-wider max-w-xs leading-relaxed"
+          className="text-center text-[10px] text-stone-600 tracking-wider max-w-xs leading-relaxed"
         >
           Mohon maaf bila ada kesalahan penulisan nama/gelar.
           <br />
@@ -307,13 +308,13 @@ export default function CoverScreen({
         </motion.div>
 
         {/* Administrative backdoor shortcut for easy platform evaluation */}
-        <div className="pt-4 border-t border-white/20 w-full max-w-xs">
+        <div className="pt-4 border-t border-stone-900/10 w-full max-w-xs">
           <button
             onClick={onNavigateToAdmin}
-            className="px-4 py-2 rounded-xl bg-white/30 border border-white/60 text-slate-600 hover:bg-white/60 backdrop-blur-sm text-[10px] uppercase tracking-widest font-bold flex items-center justify-center gap-1.5 mx-auto transition-all cursor-pointer"
+            className="px-4 py-2 rounded luxury-button-secondary text-[10px] uppercase tracking-widest font-bold flex items-center justify-center gap-1.5 mx-auto transition-all cursor-pointer"
           >
             <span>Masuk Dashboard Panitia</span>
-            <ExternalLink className="w-3 h-3 text-rose-500" />
+            <ExternalLink className="w-3 h-3 text-[#aa8a55]" />
           </button>
         </div>
       </div>

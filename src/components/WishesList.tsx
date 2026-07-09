@@ -28,16 +28,16 @@ export default function WishesList({ wishes }: WishesListProps) {
   return (
     <div className="w-full max-w-2xl mx-auto">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 text-rose-700 text-xs uppercase tracking-widest font-bold mb-3 border border-rose-500/10">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#aa8a55]/10 text-[#8c6f3f] text-xs uppercase tracking-widest font-bold mb-3 border border-[#aa8a55]/10">
           <MessageSquare className="w-3.5 h-3.5" />
           <span>Wishes &amp; Prayers</span>
         </div>
-        <h3 className="text-2xl font-serif text-slate-900 mb-2 font-medium">Ungkapan Kasih &amp; Doa Restu</h3>
-        <p className="text-xs text-slate-500">Terima kasih atas ucapan hangat dan doa restu Anda</p>
+        <h3 className="text-2xl font-serif text-stone-950 mb-2 font-medium">Ungkapan Kasih &amp; Doa Restu</h3>
+        <p className="text-xs text-stone-500">Terima kasih atas ucapan hangat dan doa restu Anda</p>
       </div>
 
       {wishes.length === 0 ? (
-        <div className="glass-card rounded-2xl p-8 text-center text-slate-400 text-sm shadow-sm border border-white/50">
+        <div className="glass-card p-8 text-center text-stone-400 text-sm shadow-sm">
           Belum ada ucapan. Jadilah yang pertama memberikan ucapan!
         </div>
       ) : (
@@ -49,22 +49,22 @@ export default function WishesList({ wishes }: WishesListProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx % 2 * 0.1, duration: 0.5 }}
-              className="glass-card rounded-2xl p-5 shadow-md border border-white/50 hover:shadow-lg hover:border-rose-300/30 transition-all relative flex flex-col justify-between"
+              className="glass-card p-5 shadow-md hover:shadow-lg hover:border-[#aa8a55]/30 transition-all relative flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-8 h-8 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-700 text-xs font-serif font-bold">
+                  <div className="w-8 h-8 rounded-full bg-[#aa8a55]/15 flex items-center justify-center text-[#8c6f3f] text-xs font-serif font-bold">
                     {wish.name[0].toUpperCase()}
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-800 font-serif">{wish.name}</h4>
-                    <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                      <Calendar className="w-3 h-3 text-rose-400" />
+                    <h4 className="text-sm font-semibold text-stone-800 font-serif">{wish.name}</h4>
+                    <div className="flex items-center gap-1 text-[10px] text-stone-400">
+                      <Calendar className="w-3 h-3 text-[#aa8a55]" />
                       <span>{formatDate(wish.timestamp)}</span>
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed italic bg-white/40 p-3 rounded-xl border border-white/50">
+                <p className="text-xs text-stone-600 leading-relaxed italic bg-white/45 p-3 rounded border border-stone-900/10">
                   &ldquo;{wish.text}&rdquo;
                 </p>
               </div>
@@ -77,7 +77,7 @@ export default function WishesList({ wishes }: WishesListProps) {
         <div className="text-center mt-6">
           <button
             onClick={() => setVisibleCount(prev => prev + 6)}
-            className="px-5 py-2.5 rounded-xl border border-white/60 bg-white/30 backdrop-blur text-xs text-slate-700 font-bold hover:bg-white/60 hover:border-rose-400 transition-all"
+            className="px-5 py-2.5 luxury-button-secondary backdrop-blur text-xs font-bold transition-all"
           >
             Tampilkan Lebih Banyak
           </button>
@@ -86,4 +86,3 @@ export default function WishesList({ wishes }: WishesListProps) {
     </div>
   );
 }
-
