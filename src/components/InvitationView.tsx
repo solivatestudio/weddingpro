@@ -11,6 +11,7 @@ import WishesList from './WishesList';
 interface InvitationViewProps {
   settings: WeddingSettings;
   guest: Guest | null;
+  invitationToken?: string;
   wishes: Wish[];
   onRsvped: (updatedGuest: Guest) => void;
   onNavigateToAdmin: () => void;
@@ -20,6 +21,7 @@ interface InvitationViewProps {
 export default function InvitationView({ 
   settings, 
   guest, 
+  invitationToken,
   wishes, 
   onRsvped, 
   onNavigateToAdmin,
@@ -405,7 +407,7 @@ export default function InvitationView({
       {/* RSVP Section */}
       <section id="rsvp-section" className="py-24 px-6 bg-transparent border-y border-stone-900/10 relative">
         <div className="max-w-4xl mx-auto text-center space-y-12">
-          <RSVPForm settings={settings} guest={guest} onRsvped={onRsvped} />
+          <RSVPForm settings={settings} guest={guest} invitationToken={invitationToken} onRsvped={onRsvped} />
         </div>
       </section>
 

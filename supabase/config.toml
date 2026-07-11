@@ -1,0 +1,4 @@
+[functions.manage-operator]
+# Allow browser CORS preflight to reach the function. The handler itself verifies
+# the caller's Supabase access token and checks the admin role before any action.
+verify_jwt = false

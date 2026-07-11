@@ -2,15 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, X, Download, RefreshCw, QrCode, Calendar, Info } from 'lucide-react';
 import { Guest, WeddingSettings } from '../types';
-import { addGuest, updateGuest, addWish } from '../supabase';
+import { submitPublicRsvp } from '../supabase';
 
 interface RSVPFormProps {
   settings: WeddingSettings;
   guest: Guest | null;
+  invitationToken?: string;
   onRsvped: (updatedGuest: Guest) => void;
 }
 
-export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
+export default function RSVPForm({ settings, guest, invitationToken, onRsvped }: RSVPFormProps) {
   const [status, setStatus] = useState<'Pending' | 'Attending' | 'Declined'>('Pending');
   const [guestCount, setGuestCount] = useState(1);
   const [wishesText, setWishesText] = useState('');
@@ -40,44 +41,13 @@ export default function RSVPForm({ settings, guest, onRsvped }: RSVPFormProps) {
 
     setIsSubmitting(true);
     try {
-      let finalGuest: Guest;
-
-      if (guest && guest.id) {
-        // Whitelisted Guest Flow (has a real Firestore ID)
-        finalGuest = {
-          ...guest,
-          status,
-          actualGuestsCount: status === 'Attending' ? guestCount : 0,
-          wishes: wishesText,
-        };
-        await updateGuest(guest.id, finalGuest);
-      } else {
-        // Public Mode Guest Flow (no ID, or free-name mode guest)
-        const guestId = 'gst-' + Math.random().toString(36).substring(2, 9);
-        finalGuest = {
-          id: guestId,
-          name: (guest?.name || guestName.trim()) || 'Tamu Kehormatan',
-          role: 'Regular',
-          allottedSeats: 5, // Public guests have a soft cap of 5
-          status,
-          actualGuestsCount: status === 'Attending' ? guestCount : 0,
-          wishes: wishesText,
-          isCheckedIn: false,
-        };
-        await addGuest(finalGuest);
-      }
-
-      // Also add to global wishes collection if wishes exist
-      if (wishesText.trim()) {
-        const wishId = 'wish-' + Math.random().toString(36).substring(2, 9);
-        await addWish({
-          id: wishId,
-          guestId: finalGuest.id,
-          name: finalGuest.name,
-          text: wishesText.trim(),
-          timestamp: new Date().toISOString()
-        });
-      }
+      const finalGuest = await submitPublicRsvp({
+        name: guest?.name || guestName.trim(),
+        status,
+        guestCount: status === 'Attending' ? guestCount : 0,
+        wish: wishesText,
+        invitationToken,
+      });
 
       setSubmittedGuest(finalGuest);
       onRsvped(finalGuest);

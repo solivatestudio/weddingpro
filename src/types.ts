@@ -47,6 +47,7 @@ export interface Guest {
   isCheckedIn: boolean;
   checkInTime?: string; // ISO string
   operatorName?: string; // operator who checked this guest in
+  invitationToken?: string; // only returned by the constrained whitelist-search RPC
 }
 
 export interface Wish {

@@ -60,21 +60,9 @@ export const defaultSettings: WeddingSettings = {
     'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&q=80&w=600',
   ],
   mode: 'private',
-  adminPasscode: 'admin123',
+  // Authentication is handled by Supabase Auth; never embed an admin secret.
+  adminPasscode: '',
 };
-
-export const defaultGuests: Guest[] = [
-  { id: 'budi', name: 'Budi Santoso', role: 'VIP', allottedSeats: 2, status: 'Pending', actualGuestsCount: 0, wishes: '', isCheckedIn: false },
-  { id: 'citra', name: 'Citra Lestari', role: 'VVIP', allottedSeats: 4, status: 'Pending', actualGuestsCount: 0, wishes: '', isCheckedIn: false },
-  { id: 'denny', name: 'Denny Wijaya', role: 'Regular', allottedSeats: 1, status: 'Pending', actualGuestsCount: 0, wishes: '', isCheckedIn: false },
-  { id: 'eka', name: 'Eka Saputra', role: 'Keluarga', allottedSeats: 5, status: 'Pending', actualGuestsCount: 0, wishes: '', isCheckedIn: false },
-  { id: 'fitri', name: 'Fitri Handayani', role: 'Teman', allottedSeats: 2, status: 'Pending', actualGuestsCount: 0, wishes: '', isCheckedIn: false },
-];
-
-export const defaultOperators: Operator[] = [
-  { id: 'op-1', name: 'Among Tamu Gate A', pin: '1234' },
-  { id: 'op-2', name: 'Among Tamu Gate B', pin: '5678' },
-];
 
 export const defaultWishes: Wish[] = [
   {
@@ -100,14 +88,15 @@ function rowToGuest(row: any): Guest {
     name: row.name,
     phone: row.phone ?? undefined,
     email: row.email ?? undefined,
-    role: row.role,
-    allottedSeats: row.allotted_seats,
-    status: row.status,
-    actualGuestsCount: row.actual_guests_count,
+    role: row.role ?? 'Regular',
+    allottedSeats: row.allotted_seats ?? 1,
+    status: row.status ?? 'Pending',
+    actualGuestsCount: row.actual_guests_count ?? 0,
     wishes: row.wishes ?? '',
-    isCheckedIn: row.is_checked_in,
+    isCheckedIn: row.is_checked_in ?? false,
     checkInTime: row.check_in_time ?? undefined,
     operatorName: row.operator_name ?? undefined,
+    invitationToken: row.invitation_token ?? undefined,
   };
 }
 
@@ -197,59 +186,25 @@ function wishToRow(wish: Wish): Record<string, unknown> {
 
 // ─── Seed Initial Data ────────────────────────────────────────────────────────
 
-export async function seedInitialData(): Promise<void> {
-  // Check if settings already exist
-  const { data: existingSettings } = await supabase
-    .from('settings')
-    .select('id')
-    .eq('id', 'wedding')
-    .maybeSingle();
-
-  if (existingSettings) {
-    console.log('Database already seeded.');
-    return;
-  }
-
-  console.log('Seeding initial data...');
-
-  // Seed settings
-  await supabase.from('settings').insert(settingsToRow(defaultSettings));
-
-  // Seed guests
-  for (const guest of defaultGuests) {
-    await supabase.from('guests').insert(guestToRow(guest));
-  }
-
-  // Seed operators
-  for (const op of defaultOperators) {
-    await supabase.from('operators').insert({ id: op.id, name: op.name, pin: op.pin });
-  }
-
-  // Seed wishes
-  for (const wish of defaultWishes) {
-    await supabase.from('wishes').insert(wishToRow(wish));
-  }
-
-  console.log('Database seeded successfully!');
-}
-
 // ─── Settings Functions ───────────────────────────────────────────────────────
 
 export async function getWeddingSettings(): Promise<WeddingSettings> {
-  const { data, error } = await supabase
+  const { data, error } = await supabase.rpc('get_public_wedding_settings');
+
+  if (error) throw error;
+  if (data) return { ...rowToSettings(data), adminPasscode: '' };
+  throw new Error('Pengaturan undangan belum dikonfigurasi.');
+}
+
+export async function updateWeddingSettings(updates: Partial<WeddingSettings>): Promise<void> {
+  // Staff may create the first settings row in a brand-new project.
+  const { data: existing, error: readError } = await supabase
     .from('settings')
     .select('*')
     .eq('id', 'wedding')
     .maybeSingle();
-
-  if (error) throw error;
-  if (data) return rowToSettings(data);
-  return defaultSettings;
-}
-
-export async function updateWeddingSettings(updates: Partial<WeddingSettings>): Promise<void> {
-  // Get current settings first then merge
-  const current = await getWeddingSettings();
+  if (readError) throw readError;
+  const current = existing ? rowToSettings(existing) : defaultSettings;
   const merged = { ...current, ...updates };
   const { error } = await supabase
     .from('settings')
@@ -315,12 +270,41 @@ export async function addWish(wish: Wish): Promise<void> {
 }
 
 export async function getAllWishes(): Promise<Wish[]> {
-  const { data, error } = await supabase
-    .from('wishes')
-    .select('*')
-    .order('timestamp', { ascending: false });
+  const { data, error } = await supabase.rpc('get_public_wishes');
   if (error) throw error;
   return (data ?? []).map(rowToWish);
+}
+
+export async function getGuestByInvitation(token: string): Promise<Guest | null> {
+  const { data, error } = await supabase.rpc('get_guest_by_invitation', { p_token: token });
+  if (error) throw error;
+  return data?.[0] ? rowToGuest(data[0]) : null;
+}
+
+export async function searchWhitelist(query: string): Promise<Guest[]> {
+  if (query.trim().length < 3) return [];
+  const { data, error } = await supabase.rpc('search_whitelist', { p_query: query });
+  if (error) throw error;
+  return (data ?? []).map(rowToGuest);
+}
+
+export async function submitPublicRsvp(input: {
+  name: string;
+  status: Guest['status'];
+  guestCount: number;
+  wish?: string;
+  invitationToken?: string;
+}): Promise<Guest> {
+  const { data, error } = await supabase.rpc('submit_rsvp', {
+    p_name: input.name,
+    p_status: input.status,
+    p_guest_count: input.guestCount,
+    p_wish: input.wish ?? null,
+    p_invitation_token: input.invitationToken ?? null,
+  });
+  if (error) throw error;
+  if (!data?.[0]) throw new Error('RSVP tidak dapat disimpan.');
+  return rowToGuest(data[0]);
 }
 
 // ─── Operator Functions ───────────────────────────────────────────────────────
@@ -329,14 +313,4 @@ export async function getAllOperators(): Promise<Operator[]> {
   const { data, error } = await supabase.from('operators').select('*').order('created_at', { ascending: true });
   if (error) throw error;
   return (data ?? []).map((row) => ({ id: row.id, name: row.name, pin: row.pin }));
-}
-
-export async function addOperator(op: Operator): Promise<void> {
-  const { error } = await supabase.from('operators').insert({ id: op.id, name: op.name, pin: op.pin });
-  if (error) throw error;
-}
-
-export async function deleteOperator(id: string): Promise<void> {
-  const { error } = await supabase.from('operators').delete().eq('id', id);
-  if (error) throw error;
 }

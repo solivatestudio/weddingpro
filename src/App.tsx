@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   supabase,
-  seedInitialData,
   getWeddingSettings,
   getAllGuests,
   getAllWishes,
-  getAllOperators,
+  getGuestByInvitation,
+  searchWhitelist,
   defaultSettings,
 } from "./supabase";
-import { Guest, WeddingSettings, Wish, Operator } from "./types";
+import { Guest, WeddingSettings, Wish } from "./types";
 import CoverScreen from "./components/CoverScreen";
 import InvitationView from "./components/InvitationView";
 import AdminDashboard from "./components/AdminDashboard";
@@ -22,20 +22,12 @@ import {
 } from "lucide-react";
 
 const INVITATION_COOKIE_NAME = "webnikah_invitation_session";
-const DASHBOARD_COOKIE_NAME = "webnikah_dashboard_session";
 const INVITATION_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
-const DASHBOARD_COOKIE_MAX_AGE = 60 * 60 * 12;
 
 type SavedInvitationSession = {
   isOpen: boolean;
   guestId?: string;
   guestName?: string;
-};
-
-type SavedDashboardSession = {
-  isLoggedIn: boolean;
-  isOperatorOnly: boolean;
-  operatorName: string;
 };
 
 const getCookie = (name: string) => {
@@ -74,26 +66,6 @@ const saveInvitationSession = (session: SavedInvitationSession) => {
   );
 };
 
-const readSavedDashboardSession = (): SavedDashboardSession | null => {
-  const rawSession = getCookie(DASHBOARD_COOKIE_NAME);
-  if (!rawSession) return null;
-
-  try {
-    const parsed = JSON.parse(rawSession) as SavedDashboardSession;
-    return parsed.isLoggedIn ? parsed : null;
-  } catch {
-    return null;
-  }
-};
-
-const saveDashboardSession = (session: SavedDashboardSession) => {
-  setCookie(
-    DASHBOARD_COOKIE_NAME,
-    JSON.stringify(session),
-    DASHBOARD_COOKIE_MAX_AGE,
-  );
-};
-
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCover, setIsCover] = useState(true);
@@ -103,6 +75,7 @@ export default function App() {
   // App data states
   const [settings, setSettings] = useState<WeddingSettings>(defaultSettings);
   const [guest, setGuest] = useState<Guest | null>(null);
+  const [invitationToken, setInvitationToken] = useState<string | undefined>();
   const [allGuests, setAllGuests] = useState<Guest[]>([]);
   const [wishes, setWishes] = useState<Wish[]>([]);
 
@@ -110,6 +83,7 @@ export default function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [email, setEmail] = useState("");
   const [passcode, setPasscode] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
 
@@ -128,10 +102,6 @@ export default function App() {
   useEffect(() => {
     async function initApp() {
       try {
-        // Seed initial values if Firestore is empty
-        await seedInitialData();
-
-        // Fetch settings once
         const weddingSettings = await getWeddingSettings();
         setSettings(weddingSettings);
 
@@ -139,24 +109,18 @@ export default function App() {
         const initialWishes = await getAllWishes();
         setWishes(initialWishes);
 
-        // Fetch initial guests
-        const initialGuests = await getAllGuests();
-        setAllGuests(initialGuests);
-
         const savedSession = readSavedInvitationSession();
-        const savedDashboardSession = readSavedDashboardSession();
 
-        // Handle URL parameters for personalized guest greeting (?g=id or ?to=Name)
+        // A private guest may only be loaded through a random invitation token.
         const urlParams = new URLSearchParams(window.location.search);
-        const guestIdParam = urlParams.get("g") || urlParams.get("code");
+        const inviteToken = urlParams.get("invite");
         const toNameParam = urlParams.get("to");
 
-        if (guestIdParam) {
-          const matchedGuest = initialGuests.find(
-            (g) => g.id.toLowerCase() === guestIdParam.toLowerCase(),
-          );
-          if (matchedGuest) {
-            setGuest(matchedGuest);
+        if (inviteToken) {
+          const invitedGuest = await getGuestByInvitation(inviteToken);
+          if (invitedGuest) {
+            setGuest(invitedGuest);
+            setInvitationToken(inviteToken);
           }
         } else if (toNameParam) {
           // If a generic shareable name is passed, make a custom temporary guest for greeting
@@ -171,14 +135,7 @@ export default function App() {
             isCheckedIn: false,
           });
         } else if (savedSession) {
-          if (savedSession.guestId) {
-            const matchedSavedGuest = initialGuests.find(
-              (g) => g.id === savedSession.guestId,
-            );
-            if (matchedSavedGuest) {
-              setGuest(matchedSavedGuest);
-            }
-          } else if (savedSession.guestName) {
+          if (savedSession.guestName) {
             setGuest({
               id: "",
               name: savedSession.guestName,
@@ -197,14 +154,18 @@ export default function App() {
         }
 
         if (window.location.pathname === "/dashboard") {
-          if (savedDashboardSession) {
-            setIsLoggedIn(true);
-            setIsAdminMode(true);
-            setIsOperatorOnly(savedDashboardSession.isOperatorOnly);
-            setOperatorName(savedDashboardSession.operatorName);
-          } else {
-            setShowLogin(true);
-          }
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
+            const { data: isStaff } = await supabase.rpc('is_staff');
+            if (isStaff) {
+              const { data: isAdmin } = await supabase.rpc('is_admin');
+              setIsLoggedIn(true);
+              setIsAdminMode(true);
+              setIsOperatorOnly(!isAdmin);
+              setOperatorName(isAdmin ? 'Administrator' : 'Panitia');
+              setAllGuests(await getAllGuests());
+            } else setShowLogin(true);
+          } else setShowLogin(true);
         }
       } catch (err) {
         console.error("Gagal memuat data awal:", err);
@@ -220,13 +181,7 @@ export default function App() {
     if (isLoading) return;
 
     if (isDashboardRoute) {
-      const savedDashboardSession = readSavedDashboardSession();
-      if (!isLoggedIn && savedDashboardSession) {
-        setIsLoggedIn(true);
-        setIsAdminMode(true);
-        setIsOperatorOnly(savedDashboardSession.isOperatorOnly);
-        setOperatorName(savedDashboardSession.operatorName);
-      } else if (!isLoggedIn) {
+      if (!isLoggedIn) {
         setShowLogin(true);
       }
     } else {
@@ -234,8 +189,9 @@ export default function App() {
     }
   }, [isDashboardRoute, isLoading, isLoggedIn]);
 
-  // 2. Real-time Listeners via Supabase Channels
+  // Staff dashboards can refresh explicitly; public clients never subscribe to private tables.
   useEffect(() => {
+    if (!isLoggedIn) return;
     // Listen to guest table changes
     const guestsChannel = supabase
       .channel("realtime-guests")
@@ -285,7 +241,7 @@ export default function App() {
       supabase.removeChannel(wishesChannel);
       supabase.removeChannel(settingsChannel);
     };
-  }, [guest]);
+  }, [guest, isLoggedIn]);
 
   const refreshData = async () => {
     try {
@@ -303,62 +259,39 @@ export default function App() {
     e.preventDefault();
     setLoginError(null);
 
-    const enteredCode = passcode.trim();
-    if (!enteredCode) return;
+    if (!email.trim() || !passcode) return;
 
     try {
-      // Check 1: Admin Passcode
-      if (enteredCode === settings.adminPasscode) {
-        setIsLoggedIn(true);
-        setIsAdminMode(true);
-        setIsOperatorOnly(false);
-        setOperatorName("Administrator Main");
-        saveDashboardSession({
-          isLoggedIn: true,
-          isOperatorOnly: false,
-          operatorName: "Administrator Main",
-        });
-        setShowLogin(false);
-        setPasscode("");
-        return;
+      const login = email.trim().toLowerCase();
+      const loginEmail = login.includes('@') ? login : `operator-${login}@operator.webnikah.local`;
+      const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password: passcode });
+      if (error) throw error;
+      const [{ data: isStaff }, { data: isAdmin }] = await Promise.all([
+        supabase.rpc('is_staff'), supabase.rpc('is_admin'),
+      ]);
+      if (!isStaff) {
+        await supabase.auth.signOut();
+        throw new Error('Akun ini belum diberi akses panitia.');
       }
-
-      // Check 2: Operator PIN
-      const operatorsList = await getAllOperators();
-      const matchedOperator = operatorsList.find(
-        (op) => op.pin === enteredCode,
-      );
-
-      if (matchedOperator) {
-        setIsLoggedIn(true);
-        setIsAdminMode(true);
-        setIsOperatorOnly(true);
-        setOperatorName(matchedOperator.name);
-        saveDashboardSession({
-          isLoggedIn: true,
-          isOperatorOnly: true,
-          operatorName: matchedOperator.name,
-        });
-        setShowLogin(false);
-        setPasscode("");
-        return;
-      }
-
-      setLoginError(
-        "Passcode Admin atau PIN Operator salah. Silakan coba lagi.",
-      );
+      setIsLoggedIn(true);
+      setIsAdminMode(true);
+      setIsOperatorOnly(!isAdmin);
+      setOperatorName(isAdmin ? 'Administrator' : 'Panitia');
+      setAllGuests(await getAllGuests());
+      setShowLogin(false);
+      setPasscode("");
     } catch (err) {
       console.error(err);
-      setLoginError("Terjadi kesalahan sistem saat verifikasi.");
+      setLoginError(err instanceof Error ? err.message : "Login gagal.");
     }
   };
 
   const handleLogout = () => {
+    void supabase.auth.signOut();
     setIsLoggedIn(false);
     setIsAdminMode(false);
     setIsOperatorOnly(false);
     setOperatorName("Administrator");
-    deleteCookie(DASHBOARD_COOKIE_NAME);
     window.history.pushState({}, "", "/");
     setRoutePath("/");
   };
@@ -383,6 +316,7 @@ export default function App() {
       if (matched) {
         guestToSave = matched;
         setGuest(matched);
+        setInvitationToken(matched.invitationToken);
       }
     } else if (!guest) {
       // Public mode guest creation
@@ -405,6 +339,12 @@ export default function App() {
     });
     setIsCover(false);
   };
+
+  const handleGuestSearch = useCallback(async (query: string) => {
+    const results = await searchWhitelist(query);
+    setAllGuests(results);
+    return results;
+  }, []);
 
   const handleBackToCover = () => {
     deleteCookie(INVITATION_COOKIE_NAME);
@@ -452,6 +392,7 @@ export default function App() {
           guest={guest}
           onOpenInvitation={handleOpenInvitation}
           allGuests={allGuests}
+          onSearchGuests={handleGuestSearch}
           onNavigateToAdmin={navigateToDashboard}
         />
       ) : (
@@ -459,6 +400,7 @@ export default function App() {
         <InvitationView
           settings={settings}
           guest={guest}
+          invitationToken={invitationToken}
           wishes={wishes}
           onRsvped={(updatedGuest) => setGuest(updatedGuest)}
           onNavigateToAdmin={navigateToDashboard}
@@ -482,6 +424,7 @@ export default function App() {
                   setShowLogin(false);
                   setLoginError(null);
                   setPasscode("");
+                  setEmail("");
                   if (isDashboardRoute && !isLoggedIn) {
                     window.history.pushState({}, "", "/");
                     setRoutePath("/");
@@ -500,8 +443,7 @@ export default function App() {
                   Akses Panitia Pernikahan
                 </h3>
                 <p className="text-[11px] text-rose-900/60">
-                  Masukkan Passcode Admin utama atau PIN Operator among tamu
-                  Anda.
+                  Masuk dengan akun Supabase Auth yang telah diberi akses panitia.
                 </p>
               </div>
 
@@ -512,12 +454,26 @@ export default function App() {
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-rose-800 uppercase tracking-widest flex items-center gap-1.5">
                     <Lock className="w-3 h-3 text-rose-700" />
-                    <span>Passcode / PIN</span>
+                    <span>Email Admin / Kode Operator</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="admin@email.com atau op-abc123"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full border border-white/40 rounded-xl bg-white/30 backdrop-blur px-4 py-3 text-xs outline-none text-slate-800 focus:bg-white/60 focus:border-rose-400/50 transition-all"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-rose-800 uppercase tracking-widest flex items-center gap-1.5">
+                    <Lock className="w-3 h-3 text-rose-700" />
+                    <span>Password</span>
                   </label>
                   <input
                     type="password"
                     required
-                    placeholder="Contoh: admin123 atau 1234..."
+                    placeholder="Password akun panitia"
                     value={passcode}
                     onChange={(e) => setPasscode(e.target.value)}
                     className="w-full border border-white/40 rounded-xl bg-white/30 backdrop-blur px-4 py-3 text-xs outline-none text-slate-800 focus:bg-white/60 focus:border-rose-400/50 transition-all"
@@ -538,6 +494,7 @@ export default function App() {
                       setShowLogin(false);
                       setLoginError(null);
                       setPasscode("");
+                      setEmail("");
                       if (isDashboardRoute && !isLoggedIn) {
                         window.history.pushState({}, "", "/");
                         setRoutePath("/");
@@ -552,7 +509,7 @@ export default function App() {
                     className="flex-1 py-3 rounded-xl bg-rose-500 text-white hover:bg-rose-600 text-xs font-semibold shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-1.5"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
-                    <span>Verifikasi</span>
+                    <span>Masuk</span>
                   </button>
                 </div>
               </form>
@@ -562,17 +519,17 @@ export default function App() {
                 <p>
                   • Passcode Admin:{" "}
                   <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">
-                    admin123
+                    Gunakan akun Supabase Auth
                   </code>
                 </p>
                 <p>
                   • PIN Operator:{" "}
                   <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">
-                    1234
+                    Role panitia diperlukan
                   </code>{" "}
                   atau{" "}
                   <code className="bg-gray-100 px-1 py-0.5 rounded font-mono font-bold text-gray-700">
-                    5678
+                    Tidak ada PIN operator
                   </code>
                 </p>
               </div>

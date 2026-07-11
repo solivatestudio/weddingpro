@@ -15,6 +15,7 @@ interface CoverScreenProps {
   guest: Guest | null;
   onOpenInvitation: (guestNameInput: string, guestIdFound: string) => void;
   allGuests: Guest[];
+  onSearchGuests: (query: string) => Promise<Guest[]>;
   onNavigateToAdmin: () => void;
 }
 
@@ -23,6 +24,7 @@ export default function CoverScreen({
   guest,
   onOpenInvitation,
   allGuests,
+  onSearchGuests,
   onNavigateToAdmin,
 }: CoverScreenProps) {
   const [nameInput, setNameInput] = useState("");
@@ -39,24 +41,26 @@ export default function CoverScreen({
     }
   }, [guest]);
 
-  // Live search against allGuests list
+  // Search is performed by a restricted RPC, not a browser copy of the guest list.
   useEffect(() => {
-    if (
-      settings.mode === "private" &&
-      nameInput.trim().length > 1 &&
-      !selectedGuest
-    ) {
-      const q = nameInput.toLowerCase();
-      const filtered = allGuests.filter((g) =>
-        g.name.toLowerCase().includes(q),
-      );
-      setSearchResults(filtered.slice(0, 6));
-      setShowDropdown(filtered.length > 0);
-    } else {
+    if (settings.mode !== "private" || nameInput.trim().length < 3 || selectedGuest) {
       setSearchResults([]);
       setShowDropdown(false);
+      return;
     }
-  }, [nameInput, allGuests, settings.mode, selectedGuest]);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      onSearchGuests(nameInput).then((results) => {
+        if (!cancelled) {
+          setSearchResults(results);
+          setShowDropdown(results.length > 0);
+        }
+      }).catch(() => {
+        if (!cancelled) setShowDropdown(false);
+      });
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [nameInput, settings.mode, selectedGuest, onSearchGuests]);
 
   const handleSelectGuest = (g: Guest) => {
     setSelectedGuest(g);

@@ -8,7 +8,7 @@ import {
 import { Guest, GiftAccount, WeddingSettings, Operator } from '../types';
 import { 
   updateWeddingSettings, getAllGuests, addGuest, updateGuest, 
-  deleteGuest, getAllOperators, addOperator, deleteOperator 
+  deleteGuest, getAllOperators, supabase
 } from '../supabase';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -314,21 +314,39 @@ export default function AdminDashboard({
   // CRUD Operators
   const handleAddOperator = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newOpName || !newOpPin) return;
+    if (!newOpName || !/^\d{6,12}$/.test(newOpPin)) return;
     
     const id = 'op-' + Math.random().toString(36).substring(2, 9);
-    const newOp: Operator = { id, name: newOpName, pin: newOpPin };
-    
-    await addOperator(newOp);
-    setOperators(prev => [...prev, newOp]);
+    const { data, error } = await supabase.functions.invoke('manage-operator', {
+      body: { action: 'create', operatorCode: id, name: newOpName, pin: newOpPin },
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    setOperators(prev => [...prev, { id, name: newOpName, pin: '' }]);
     setNewOpName('');
     setNewOpPin('');
   };
 
   const handleDeleteOperator = async (id: string) => {
     if (confirm("Apakah Anda yakin ingin menghapus operator ini?")) {
-      await deleteOperator(id);
-      setOperators(prev => prev.filter(op => op.id !== id));
+      try {
+        const { error } = await supabase.rpc('revoke_operator', { p_operator_code: id });
+        if (error) throw error;
+        setOperators(prev => prev.filter(op => op.id !== id));
+      } catch (error) {
+        console.error('Gagal menghapus operator:', error);
+        let message = error instanceof Error ? error.message : 'Coba deploy ulang Edge Function.';
+        const response = (error as { context?: Response })?.context;
+        if (response?.json) {
+          try {
+            const body = await response.json() as { error?: string };
+            if (body.error) message = body.error;
+          } catch {
+            // Use the generic message when the function response is not JSON.
+          }
+        }
+        alert(`Gagal menghapus operator. ${message}`);
+      }
     }
   };
 
@@ -1128,7 +1146,7 @@ export default function AdminDashboard({
           <div className="space-y-6 max-w-xl mx-auto">
             <div>
               <h2 className="text-xl font-bold text-gray-800">Kelola Akun Operator Scanner</h2>
-              <p className="text-xs text-gray-500 mt-1">Buat pin kode untuk among tamu agar bisa scan QR Code menggunakan HP mereka.</p>
+              <p className="text-xs text-gray-500 mt-1">Buat kode dan PIN aman untuk among tamu yang memakai scanner QR dari HP mereka.</p>
             </div>
 
             {/* Create Operator PIN */}
@@ -1148,13 +1166,14 @@ export default function AdminDashboard({
                     />
                   </div>
                   <div className="space-y-1 text-left">
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">PIN 4-Digit Angka</label>
+                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">PIN 6–12 Digit</label>
                     <input
                       type="password"
-                      maxLength={4}
-                      pattern="\d{4}"
+                      minLength={6}
+                      maxLength={12}
+                      pattern="\d{6,12}"
                       required
-                      placeholder="Contoh: 1234"
+                      placeholder="Contoh: 123456"
                       value={newOpPin}
                       onChange={(e) => setNewOpPin(e.target.value)}
                       className="w-full border border-gray-200 rounded-xl bg-gray-50 px-3.5 py-2.5 text-xs outline-none text-gray-800 focus:bg-white focus:border-[#C5A880] transition-all"
@@ -1201,7 +1220,7 @@ export default function AdminDashboard({
             <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-xs text-amber-800 flex gap-3 leading-relaxed">
               <Info className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
               <div>
-                <strong>Cara Kerja Operator Scanner:</strong> Penerima tamu/among tamu Anda dapat membuka web undangan pernikahan ini, mengklik tombol <strong>"Masuk Dashboard"</strong> di bagian bawah, lalu memasukkan PIN Operator di atas. Mereka langsung dibawa ke halaman scan QR tanpa bisa mengedit whitelist tamu atau mengubah pengaturan!
+                <strong>Cara Kerja Operator Scanner:</strong> Buat operator, lalu berikan kode login <strong>op-...</strong> dan PIN-nya kepada petugas. Mereka login lewat <strong>"Masuk Dashboard"</strong> dan langsung masuk ke scanner tanpa akses pengaturan atau whitelist.
               </div>
             </div>
 
@@ -1261,18 +1280,7 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              {/* Security codes */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Passcode Dashboard Admin</label>
-                  <input
-                    type="text"
-                    required
-                    value={formSettings.adminPasscode}
-                    onChange={(e) => setFormSettings({ ...formSettings, adminPasscode: e.target.value })}
-                    className="w-full border border-gray-200 rounded-xl bg-gray-50 px-3.5 py-2.5 text-xs outline-none text-gray-800 focus:bg-white focus:border-[#C5A880] transition-all"
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest font-mono">Hari-H Pernikahan</label>
                   <input
