@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -8,7 +10,7 @@ import {
 import { Guest, GiftAccount, WeddingSettings, Operator } from '../types';
 import { 
   updateWeddingSettings, getAllGuests, addGuest, updateGuest, 
-  deleteGuest, getAllOperators, supabase
+  deleteGuest, getAllOperators
 } from '../supabase';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -128,6 +130,41 @@ function AddGiftForm({ onAdd }: { onAdd: (gift: GiftAccount) => void }) {
         <Plus className="w-3.5 h-3.5" />
         <span>Tambahkan ke Daftar Kado</span>
       </button>
+    </div>
+  );
+}
+
+// ─── AddGalleryForm sub-component ───────────────────────────────────────────
+function AddGalleryForm({ onAdd }: { onAdd: (url: string) => void }) {
+  const [url, setUrl] = useState('');
+
+  const handleAdd = () => {
+    if (!url.trim()) return;
+    onAdd(url.trim());
+    setUrl('');
+  };
+
+  return (
+    <div className="border border-dashed border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/50">
+      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">+ Tambah URL Foto Baru</p>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://images.unsplash.com/... atau /gallery/foto1.jpg"
+          className="flex-1 border border-gray-200 rounded-xl bg-white px-3.5 py-2.5 text-xs outline-none text-gray-800 focus:border-[#C5A880] transition-all"
+        />
+        <button
+          type="button"
+          onClick={handleAdd}
+          disabled={!url.trim()}
+          className="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Tambah Foto</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -317,11 +354,13 @@ export default function AdminDashboard({
     if (!newOpName || !/^\d{6,12}$/.test(newOpPin)) return;
     
     const id = 'op-' + Math.random().toString(36).substring(2, 9);
-    const { data, error } = await supabase.functions.invoke('manage-operator', {
-      body: { action: 'create', operatorCode: id, name: newOpName, pin: newOpPin },
+    const res = await fetch('/api/operators', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'create', operatorCode: id, name: newOpName, pin: newOpPin }),
     });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal menambahkan operator.');
     setOperators(prev => [...prev, { id, name: newOpName, pin: '' }]);
     setNewOpName('');
     setNewOpPin('');
@@ -330,22 +369,13 @@ export default function AdminDashboard({
   const handleDeleteOperator = async (id: string) => {
     if (confirm("Apakah Anda yakin ingin menghapus operator ini?")) {
       try {
-        const { error } = await supabase.rpc('revoke_operator', { p_operator_code: id });
-        if (error) throw error;
+        const res = await fetch(`/api/operators?id=${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menghapus operator.');
         setOperators(prev => prev.filter(op => op.id !== id));
       } catch (error) {
         console.error('Gagal menghapus operator:', error);
-        let message = error instanceof Error ? error.message : 'Coba deploy ulang Edge Function.';
-        const response = (error as { context?: Response })?.context;
-        if (response?.json) {
-          try {
-            const body = await response.json() as { error?: string };
-            if (body.error) message = body.error;
-          } catch {
-            // Use the generic message when the function response is not JSON.
-          }
-        }
-        alert(`Gagal menghapus operator. ${message}`);
+        alert(error instanceof Error ? error.message : 'Gagal menghapus operator.');
       }
     }
   };
@@ -1469,6 +1499,52 @@ export default function AdminDashboard({
                 <AddGiftForm onAdd={(newGift) => setFormSettings({
                   ...formSettings,
                   gifts: [...formSettings.gifts, newGift]
+                })} />
+              </div>
+
+              {/* ── Galeri Foto Management ── */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-[#8F9779] uppercase tracking-wider border-b border-gray-50 pb-1">Galeri Foto Pernikahan</h4>
+                
+                {/* Current photos grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {(formSettings.gallery || []).map((imgUrl, idx) => (
+                    <div key={idx} className="relative group rounded-xl overflow-hidden border border-gray-200 bg-gray-100 aspect-square">
+                      <img
+                        src={imgUrl}
+                        alt={`Foto ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=600';
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <button
+                          type="button"
+                          onClick={() => setFormSettings({
+                            ...formSettings,
+                            gallery: formSettings.gallery.filter((_, i) => i !== idx)
+                          })}
+                          className="p-2 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors shadow-md cursor-pointer"
+                          title="Hapus Foto"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded backdrop-blur">
+                        #{idx + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {(!formSettings.gallery || formSettings.gallery.length === 0) && (
+                  <p className="text-xs text-gray-400 text-center py-4">Belum ada foto galeri. Tambahkan URL foto di bawah.</p>
+                )}
+
+                {/* Add new photo form */}
+                <AddGalleryForm onAdd={(newUrl) => setFormSettings({
+                  ...formSettings,
+                  gallery: [...(formSettings.gallery || []), newUrl]
                 })} />
               </div>
 
