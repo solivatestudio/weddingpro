@@ -49,8 +49,8 @@ cp .env.example .env
 5. Isi konfigurasi Supabase di file `.env`
 
 ```env
-VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-public-key-here
+DATABASE_URL=
+JWT_SECRET=
 ```
 
 ## Menjalankan Aplikasi
