@@ -19,7 +19,7 @@ WebNikah adalah aplikasi undangan pernikahan digital modern yang dibangun dengan
 - TypeScript
 - Tailwind CSS
 - Motion (animasi)
-- Supabase
+- Neon
 - Lucide React
 - HTML5 QR Code
 
