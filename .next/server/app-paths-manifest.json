@@ -1,7 +1,15 @@
 {
-  "/api/settings/route": "app/api/settings/route.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/auth/logout/route": "app/api/auth/logout/route.js",
+  "/api/auth/me/route": "app/api/auth/me/route.js",
+  "/api/rsvp/route": "app/api/rsvp/route.js",
+  "/api/invitation/route": "app/api/invitation/route.js",
   "/api/guests/route": "app/api/guests/route.js",
+  "/api/auth/login/route": "app/api/auth/login/route.js",
+  "/api/search/route": "app/api/search/route.js",
   "/api/wishes/route": "app/api/wishes/route.js",
+  "/api/operators/route": "app/api/operators/route.js",
+  "/api/settings/route": "app/api/settings/route.js",
   "/dashboard/page": "app/dashboard/page.js",
   "/page": "app/page.js"
 }
