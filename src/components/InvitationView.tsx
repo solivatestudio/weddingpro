@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { 
   Volume2, VolumeX, Calendar, MapPin, Gift, Clock, 
-  ChevronDown, Copy, Check, ExternalLink, Heart, Landmark, Wallet, Package, Undo2
+  ChevronDown, Copy, Check, ExternalLink, Heart, Landmark, Wallet, Package, Undo2,
+  ZoomIn
 } from 'lucide-react';
 import { Guest, WeddingSettings, Wish } from '../types';
 import RSVPForm from './RSVPForm';
@@ -384,7 +385,7 @@ export default function InvitationView({
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 editorial-photo" 
               />
               <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs backdrop-blur-[2px]">
-                Zoom In
+                <ZoomIn className="w-5 h-5" strokeWidth={1.5} />
               </div>
             </div>
           ))}
